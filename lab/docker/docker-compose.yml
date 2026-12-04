@@ -31,6 +31,12 @@ services:
     networks:
       - lab_bridge
 
+  app_privileged:
+    image: alpine:latest
+    container_name: app_privileged
+    privileged: true
+    command: sleep infinity
+
 networks:
   lab_bridge:
     driver: bridge
