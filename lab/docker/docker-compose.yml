@@ -45,6 +45,13 @@ services:
       - SYS_PTRACE
     command: sleep infinity
 
+  app_volume:
+    image: alpine:latest
+    container_name: app_volume_leak
+    volumes:
+      - /:/hostroot
+    command: sleep infinity
+
 networks:
   lab_bridge:
     driver: bridge
