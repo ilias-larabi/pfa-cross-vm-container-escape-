@@ -37,6 +37,14 @@ services:
     privileged: true
     command: sleep infinity
 
+  app_pidhost:
+    image: alpine:latest
+    container_name: app_pid_host
+    pid: "host"
+    cap_add:
+      - SYS_PTRACE
+    command: sleep infinity
+
 networks:
   lab_bridge:
     driver: bridge
