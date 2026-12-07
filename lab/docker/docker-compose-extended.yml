@@ -54,6 +54,28 @@ services:
       - lab_bridge_ext
     command: sleep infinity
 
+  app_secret_bad:
+    image: alpine:latest
+    container_name: app_secret_bad
+    environment:
+      DB_PASSWORD: "SuperSecret123!"
+    networks:
+      - lab_bridge_ext
+    command: sleep infinity
+
+  app_secret_good:
+    image: alpine:latest
+    container_name: app_secret_good
+    secrets:
+      - db_password
+    networks:
+      - lab_bridge_ext
+    command: sleep infinity
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+
 networks:
   lab_bridge_ext:
     driver: bridge
