@@ -1,4 +1,3 @@
-version: "3.8"
 services:
   app_sysadmin:
     image: alpine:latest
@@ -7,6 +6,16 @@ services:
       - ALL
     cap_add:
       - SYS_ADMIN
+    networks:
+      - lab_bridge_ext
+    command: sleep infinity
+
+  app_dac:
+    image: alpine:latest
+    container_name: app_dac_test
+    user: "1000:1000"
+    cap_drop:
+      - ALL
     networks:
       - lab_bridge_ext
     command: sleep infinity
