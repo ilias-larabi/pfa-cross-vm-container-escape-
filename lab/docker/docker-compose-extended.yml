@@ -20,6 +20,22 @@ services:
       - lab_bridge_ext
     command: sleep infinity
 
+  app_netraw:
+    image: alpine:latest
+    container_name: app_netraw_test
+    cap_drop:
+      - ALL
+    networks:
+      - lab_bridge_ext
+    command: sleep infinity
+
+  app_netraw_voisin:
+    image: alpine:latest
+    container_name: app_netraw_voisin
+    networks:
+      - lab_bridge_ext
+    command: sleep infinity
+
 networks:
   lab_bridge_ext:
     driver: bridge
