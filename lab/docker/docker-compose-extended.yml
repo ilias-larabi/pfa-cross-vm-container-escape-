@@ -45,6 +45,15 @@ services:
       - lab_bridge_ext
     command: sleep infinity
 
+  app_proc_escape:
+    image: alpine:latest
+    container_name: app_proc_escape
+    cap_drop:
+      - ALL
+    networks:
+      - lab_bridge_ext
+    command: sleep infinity
+
 networks:
   lab_bridge_ext:
     driver: bridge
