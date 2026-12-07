@@ -1,0 +1,16 @@
+version: "3.8"
+services:
+  app_sysadmin:
+    image: alpine:latest
+    container_name: app_sysadmin
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_ADMIN
+    networks:
+      - lab_bridge_ext
+    command: sleep infinity
+
+networks:
+  lab_bridge_ext:
+    driver: bridge
