@@ -3,6 +3,7 @@ networks:
     driver: bridge
   internal_net:
     driver: bridge
+    internal: true
 
 services:
   attacker:
@@ -10,3 +11,24 @@ services:
     container_name: attacker
     networks:
       - dmz
+
+  reverse_proxy:
+    image: nginx:alpine
+    container_name: reverse_proxy
+    networks:
+      - dmz
+
+  app_front:
+    image: nginx:alpine
+    container_name: app_front
+    networks:
+      - dmz
+      - internal_net
+
+  db_internal:
+    image: postgres:16-alpine
+    container_name: db_internal
+    environment:
+      POSTGRES_PASSWORD: labdemo
+    networks:
+      - internal_net
