@@ -1,0 +1,12 @@
+networks:
+  dmz:
+    driver: bridge
+  internal_net:
+    driver: bridge
+
+services:
+  attacker:
+    image: netutils:latest
+    container_name: attacker
+    networks:
+      - dmz
