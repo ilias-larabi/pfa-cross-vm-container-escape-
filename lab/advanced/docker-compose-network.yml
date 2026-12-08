@@ -25,6 +25,10 @@ services:
   app_front:
     image: nginx:alpine
     container_name: app_front
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     networks:
       - dmz
       - internal_net
