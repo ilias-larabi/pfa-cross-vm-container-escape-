@@ -49,3 +49,11 @@ services:
       - "5432"
     networks:
       - internal_net
+
+  app_seccomp_custom:
+    image: nginx:alpine
+    container_name: app_seccomp_custom
+    security_opt:
+      - seccomp=/home/ilias/pfa-cross-vm-container-escape-/lab/advanced/seccomp/nginx-custom.json
+    ports:
+      - "8090:80"
