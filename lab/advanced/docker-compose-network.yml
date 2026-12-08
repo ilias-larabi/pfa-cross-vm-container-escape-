@@ -29,8 +29,11 @@ services:
   app_front:
     image: nginx:alpine
     container_name: app_front
-    cap_drop:
-      - ALL
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
     security_opt:
       - no-new-privileges:true
     networks:
