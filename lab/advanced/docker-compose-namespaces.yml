@@ -6,6 +6,20 @@ services:
       - lab_advanced
     command: sleep infinity
 
+  app_cgroup:
+    image: alpine:latest
+    container_name: app_cgroup_test
+    mem_limit: "50m"
+    pids_limit: 50
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    networks:
+      - lab_advanced
+    command: sleep infinity
+
 networks:
   lab_advanced:
     driver: bridge
