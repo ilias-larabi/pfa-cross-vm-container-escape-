@@ -1,0 +1,11 @@
+services:
+  app_ns:
+    image: alpine:latest
+    container_name: app_ns_test
+    networks:
+      - lab_advanced
+    command: sleep infinity
+
+networks:
+  lab_advanced:
+    driver: bridge
