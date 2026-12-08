@@ -1,10 +1,6 @@
 networks:
   dmz:
     driver: bridge
-    driver_opts:
-      com.docker.network.bridge.enable_icc: "false"
-  dmz_probe:
-    driver: bridge
   internal_net:
     driver: bridge
     internal: true
@@ -14,13 +10,21 @@ services:
     image: netutils:latest
     container_name: attacker
     networks:
-      - dmz_probe
+      - dmz
 
   reverse_proxy:
     image: nginx:alpine
     container_name: reverse_proxy
     networks:
       - dmz
+
+  sonde_dmz:
+    image: netutils:latest
+    container_name: sonde_dmz
+    network_mode: "service:reverse_proxy"
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
 
   app_front:
     image: nginx:alpine
