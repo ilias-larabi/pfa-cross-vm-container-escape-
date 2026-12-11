@@ -1,0 +1,15 @@
+{
+  "name": "PFA - Couverture Containers",
+  "versions": { "layer": "4.5", "navigator": "5.1.0" },
+  "domain": "enterprise-attack",
+  "description": "Score 3 = demontre + detecte + mitige ; 2 = demontre + mitige ; 1 = demontre seulement",
+  "filters": { "platforms": ["Containers"] },
+  "gradient": { "colors": ["#ff6666", "#ffe766", "#8ec843"], "minValue": 0, "maxValue": 3 },
+  "techniques": [
+    { "techniqueID": "T1611", "score": 3, "comment": "Etapes 3/32/34 + auditd Y1/Y5" },
+    { "techniqueID": "T1613", "score": 2, "comment": "Etape 26 (B.1) + segmentation" },
+    { "techniqueID": "T1046", "score": 3, "comment": "Etapes 26/29 + sonde B.5" },
+    { "techniqueID": "T1610", "score": 1, "comment": "Deploiement de conteneur via docker.sock (Etape 3) - detection a renforcer" },
+    { "techniqueID": "T1552", "score": 2, "comment": "Z6/Z7 secrets" }
+  ]
+}
