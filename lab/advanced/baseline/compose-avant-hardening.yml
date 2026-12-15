@@ -1,0 +1,57 @@
+version: "3.8"
+
+services:
+  web:
+    image: nginx:latest
+    container_name: web_bridge
+    ports:
+      - "8080:80"
+    networks:
+      - lab_bridge
+
+  app:
+    image: alpine:latest
+    container_name: app_normal
+    command: sleep infinity
+    networks:
+      - lab_bridge
+
+  app_host:
+    image: alpine:latest
+    container_name: app_host_mode
+    command: sleep infinity
+    network_mode: "host"
+
+  app_vuln:
+    image: alpine:latest
+    container_name: app_vuln_socket
+    command: sleep infinity
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - lab_bridge
+
+  app_privileged:
+    image: alpine:latest
+    container_name: app_privileged
+    privileged: true
+    command: sleep infinity
+
+  app_pidhost:
+    image: alpine:latest
+    container_name: app_pid_host
+    pid: "host"
+    cap_add:
+      - SYS_PTRACE
+    command: sleep infinity
+
+  app_volume:
+    image: alpine:latest
+    container_name: app_volume_leak
+    volumes:
+      - /:/hostroot
+    command: sleep infinity
+
+networks:
+  lab_bridge:
+    driver: bridge
