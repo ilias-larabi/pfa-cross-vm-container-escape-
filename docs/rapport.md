@@ -25,7 +25,7 @@ Le périmètre pratique porte sur les conteneurs ; l'évasion de machine virtuel
   * Correction : suppression du montage racine, limitation à un répertoire dédié en lecture seule.
 * **Capacités Linux dangereuses isolées** (`SYS_ADMIN`, `DAC_OVERRIDE`, `NET_RAW`, `SYS_MODULE`)
   * Risque : chaque capacité, seule, ouvre un vecteur (montage, contournement de permissions, sniffing, chargement de module noyau).
-  * Correction : `cap_drop: [ALL]` puis ajout explicite et justifié du strict nécessaire.
+  * Correction : `cap_drop: [ALL]` puis ajout explicite et justifié du strict nécessaire. `56.png` compare trois actions sous trois configurations : tout est refusé avec `cap_drop: [ALL]`, et chaque capacité rétablie réautorise l'action correspondante (script `lab/advanced/test-capacites.sh`).
 * **`/proc` + `core_pattern`, secrets en clair, Content Trust, utilisateur root** : scénarios étudiés avec leurs contre-mesures (secrets en fichier, exécution non-root). Le statut des preuves est précisé en section 6.1.
 
 ### 2.2 Audits
@@ -66,6 +66,7 @@ Le périmètre pratique porte sur les conteneurs ; l'évasion de machine virtuel
 | `50.png` – `53.png` | Gouvernance : ATT&CK Navigator, Conftest, scorecard, ADR |
 | `54.png` | Namespaces hôte/conteneur distincts (Étape 23) et effet de `userns-remap` (Étape 34) ; remplace `33.png` et complète `49.png` |
 | `55.png` | Exposition de port selon les réseaux rattachés (Étape 29) ; remplace `43.png` – `44.png` |
+| `56.png` | Matrice des capacités Linux (Étapes 15 et 16) ; remplace `17.png` – `20.png` |
 
 ### 6.1 Statut des preuves à compléter
 
@@ -73,8 +74,6 @@ Une relecture des captures a montré que certaines n'établissent pas encore ce 
 
 | Captures | Constat | Action |
 | :--- | :--- | :--- |
-| `17.png` – `18.png` | Même résultat avant et après | Test à refaire |
-| `19.png` – `20.png` | La seconde capture ne montre pas de comparaison directe | Test à refaire |
 | `26.png` – `27.png` | Résultat attendu non obtenu | Étape présentée comme étude, non comme démonstration |
 
 ## 7. Suite du projet (trinôme)
