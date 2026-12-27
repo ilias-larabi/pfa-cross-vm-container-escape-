@@ -44,14 +44,14 @@ Le périmètre pratique porte sur les conteneurs ; l'évasion de machine virtuel
 ## 4. Module C — Isolation noyau & runtime (Étapes 32–34)
 * **Seccomp personnalisé** : profil qui bloque explicitement (`SCMP_ACT_ERRNO`) une liste d'appels système servant aux évasions de conteneur — `mount`, `umount2`, `pivot_root`, `unshare`, `setns`, chargement de modules noyau (`init_module`/`finit_module`), `ptrace`, `bpf`, etc. — tout en laissant nginx fonctionner (HTTP 200, preuve `46.png`). La tentative de `mount` depuis le conteneur est refusée (preuve `47.png`). Approche « liste de blocage ciblée » des primitives d'évasion ; une variante « deny-by-default » (liste blanche complète construite par `strace`) est une amélioration possible, documentée comme perspective.
 * **AppArmor** : non utilisable sous WSL2, constaté et documenté plutôt que contourné.
-* **`userns-remap`** : le root du conteneur n'est plus le root de l'hôte. Activation confirmée par `docker info` (option `userns`, `Docker Root Dir: /var/lib/docker/100000.100000`) ; `49.png` montre la configuration, une capture de `docker info` reste à ajouter.
+* **`userns-remap`** : le root du conteneur n'est plus le root de l'hôte. Activation confirmée par `docker info` (option `userns`, `Docker Root Dir: /var/lib/docker/100000.100000`) ; `49.png` montre la configuration, `54.png` montre l'effet : UID 0 dans le conteneur, UID 100000 sur l'hôte.
 
 ## 5. Gouvernance & mesure (Étapes 35–43)
 * **Threat model STRIDE** + priorisation **DREAD** : `docs/threat-model-stride.md`.
 * **Kill chain** bout-en-bout reliant les preuves : `docs/kill-chain.md`.
 * **Carte ATT&CK Navigator** : `docs/attack-layer.json` (preuve `50.png`).
 * **Policy-as-code (OPA/Conftest)** : règles exécutables sur les fichiers Compose (preuve `51.png`).
-* **Scorecard de posture** : violations bloquantes 2 → 0, CVE High/Critical 69 → 0 sur l'image durcie (`docs/posture-scorecard.md`, preuve `52.png`).
+* **Scorecard de posture** : violations bloquantes 2 → 0, visible dans `52.png`, avec le test du proxy Docker (lecture 200, écriture 403) ; CVE High/Critical 69 (`nginx:latest`) → 0 (image Alpine durcie), détail dans `docs/posture-scorecard.md`.
 * **ADR** : décisions tracées (auditd vs Falco, segmentation, userns, fallback ICC) — `docs/adr/`.
 
 ## 6. Traçabilité des preuves
@@ -64,6 +64,7 @@ Le périmètre pratique porte sur les conteneurs ; l'évasion de machine virtuel
 | `37.png` – `45.png` | Module B : environnement réseau, segmentation, ICC, exposition de port, sonde |
 | `46.png` – `49.png` | Module C : seccomp personnalisé, audit AppArmor, `userns-remap` |
 | `50.png` – `53.png` | Gouvernance : ATT&CK Navigator, Conftest, scorecard, ADR |
+| `54.png` | Namespaces hôte/conteneur distincts (Étape 23) et effet de `userns-remap` (Étape 34) ; remplace `33.png` et complète `49.png` |
 
 ### 6.1 Statut des preuves à compléter
 
@@ -74,9 +75,7 @@ Une relecture des captures a montré que certaines n'établissent pas encore ce 
 | `17.png` – `18.png` | Même résultat avant et après | Test à refaire |
 | `19.png` – `20.png` | La seconde capture ne montre pas de comparaison directe | Test à refaire |
 | `26.png` – `27.png` | Résultat attendu non obtenu | Étape présentée comme étude, non comme démonstration |
-| `33.png` | Lecture refusée (droits insuffisants) | À refaire avec les droits adaptés |
 | `43.png` – `44.png` | Port jamais joignable depuis l'hôte | Scénario à reprendre |
-| `49.png` | Configuration visible, effet non visible | Ajouter `docker info` |
 
 ## 7. Suite du projet (trinôme)
 * **Zakaria** — supply chain : SBOM (Syft), scan (Grype), signature (Cosign), build durci, secrets — branche `feature/zakaria-supply-chain`.
