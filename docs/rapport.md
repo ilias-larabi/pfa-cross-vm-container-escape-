@@ -36,7 +36,7 @@ Le périmètre pratique porte sur les conteneurs ; l'évasion de machine virtuel
 ## 3. Module B — Réseau & mouvement latéral (Étapes 25–31)
 * Réseau plat : tous les services joignables (3/3) — mouvement latéral trivial.
 * Segmentation DMZ / interne : la base n'est plus joignable depuis l'attaquant (2/3).
-* Publication de port : `ports:` reste sans effet tant que le service n'est rattaché qu'à un réseau `internal: true` (connexion refusée, `43.png`). Le risque apparaît si le même service rejoint aussi un réseau classique. `expose:` est retenu comme bonne pratique.
+* Publication de port : `ports:` reste sans effet tant que le service n'est rattaché qu'à un réseau `internal: true` (`43.png`). Dès que le même service rejoint aussi un réseau classique, le port devient joignable depuis l'hôte. Les trois cas sont comparés dans `55.png` (script `lab/advanced/test-exposition-port.sh`). Correction : réseau interne sans `ports:`, l'accès légitime entre conteneurs restant possible.
 * Distinction double-attachement réseau vs forwarding IP réel (`ip_forward`, `CAP_NET_ADMIN`).
 * Sonde `tcpdump` pour détecter les flux intra-segment anormaux.
 * Synthèse MITRE et limite documentée de la matrice *Containers* (voir `docs/mitre-module-b.md`).
@@ -65,6 +65,7 @@ Le périmètre pratique porte sur les conteneurs ; l'évasion de machine virtuel
 | `46.png` – `49.png` | Module C : seccomp personnalisé, audit AppArmor, `userns-remap` |
 | `50.png` – `53.png` | Gouvernance : ATT&CK Navigator, Conftest, scorecard, ADR |
 | `54.png` | Namespaces hôte/conteneur distincts (Étape 23) et effet de `userns-remap` (Étape 34) ; remplace `33.png` et complète `49.png` |
+| `55.png` | Exposition de port selon les réseaux rattachés (Étape 29) ; remplace `43.png` – `44.png` |
 
 ### 6.1 Statut des preuves à compléter
 
@@ -75,7 +76,6 @@ Une relecture des captures a montré que certaines n'établissent pas encore ce 
 | `17.png` – `18.png` | Même résultat avant et après | Test à refaire |
 | `19.png` – `20.png` | La seconde capture ne montre pas de comparaison directe | Test à refaire |
 | `26.png` – `27.png` | Résultat attendu non obtenu | Étape présentée comme étude, non comme démonstration |
-| `43.png` – `44.png` | Port jamais joignable depuis l'hôte | Scénario à reprendre |
 
 ## 7. Suite du projet (trinôme)
 * **Zakaria** — supply chain : SBOM (Syft), scan (Grype), signature (Cosign), build durci, secrets — branche `feature/zakaria-supply-chain`.
