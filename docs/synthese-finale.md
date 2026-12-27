@@ -18,7 +18,7 @@
 - **Résultat** : toute image ou configuration qui échoue un seul de ces contrôles est bloquée avant déploiement.
 
 ## Limites documentées de l'environnement
-WSL2 / Docker Desktop : indisponibilité de `bridge-netfilter` (contournée par réseau dédié `dmz_probe`), module AppArmor non monté dans `/sys/module/apparmor/parameters/enabled` (compensé par `cap_drop: [ALL]`, `no-new-privileges:true` et profil `seccomp` personnalisé) et chargement de modules noyau restreint (cf. `docs/adr/`).
+WSL2 : indisponibilité de `bridge-netfilter` (contournée par réseau dédié `dmz_probe`), module AppArmor non monté dans `/sys/module/apparmor/parameters/enabled` (compensé par `cap_drop: [ALL]`, `no-new-privileges:true` et profil `seccomp` personnalisé) et chargement de modules noyau restreint (cf. `docs/adr/`).
 
 ## Répartition du travail (trinôme)
 - **Ilias** : branche `main` — Modules A–C, Threat Modeling, Gouvernance, Policy-as-Code & ADR

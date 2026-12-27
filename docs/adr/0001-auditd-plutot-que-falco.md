@@ -4,7 +4,7 @@
 Accepté
 
 ## Contexte
-Falco repose sur un module noyau ou une sonde eBPF. Sous Docker Desktop + WSL2, le noyau
+Falco repose sur un module noyau ou une sonde eBPF. Sous WSL2, le noyau
 est fourni par Microsoft et le chargement de modules est peu fiable (cf. `dummy.ko`, Module A).
 
 ## Décision

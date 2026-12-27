@@ -9,7 +9,7 @@ conteneurs (ICC) non souhaitée à l'intérieur du réseau `dmz`, pour qu'`attac
 pas dialoguer directement avec `app_front` en dehors des ports explicitement exposés.
 Le mécanisme natif de Docker pour cela est l'option de réseau bridge
 `com.docker.network.bridge.enable_icc=false`, qui s'appuie sur des règles `iptables` posées
-via le module noyau `bridge-netfilter` (`br_netfilter`). Sous Docker Desktop + WSL2, le
+via le module noyau `bridge-netfilter` (`br_netfilter`). Sous WSL2, le
 noyau est fourni par Microsoft et `bridge-netfilter` n'est pas garanti disponible ni
 chargeable de façon fiable (même limitation que pour `dummy.ko`, Module A, et pour Falco,
 ADR 0001) : `enable_icc=false` peut silencieusement ne pas s'appliquer dans cet

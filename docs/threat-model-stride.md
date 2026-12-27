@@ -17,7 +17,7 @@ Critères notés de 1 (faible) à 3 (élevé) : **D**amage, **R**eproducibility,
 | Risque | Damage | Reproducibility | Exploitability | Affected Users | Discoverability | Score /15 | Statut |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `docker.sock` monté (Étape 3) | 3 | 3 | 2 | 3 | 2 | **13/15** | Contre-mesure appliquée + politique OPA (Étape 41) |
-| `ports:` publié par erreur (B.4) | 2 | 3 | 3 | 2 | 3 | **13/15** | Corrigé (`expose:` sur `db_internal`, Étape 29) |
+| `ports:` publié par erreur (B.4) | 2 | 3 | 3 | 2 | 3 | **13/15** | `expose:` appliqué sur `db_internal` (Étape 29) ; démonstration de l'exposition à refaire |
 | Image non signée avant Z3 | 3 | 3 | 2 | 2 | 1 | **11/15** | En cours (branche `feature/zakaria-supply-chain`) |
 | ICC non durci avant B.2 | 2 | 3 | 2 | 1 | 2 | **10/15** | Corrigé (isolation réseaux DMZ/interne, Étape 27) |
 | Secret en variable d'environnement (Z6) | 2 | 2 | 1 | 2 | 1 | **8/15** | En cours (branche `feature/zakaria-supply-chain`) |
