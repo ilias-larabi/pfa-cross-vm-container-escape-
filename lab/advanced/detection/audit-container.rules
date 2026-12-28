@@ -1,0 +1,5 @@
+-w /usr/bin/docker -p x -k docker_exec_from_container
+-w /usr/bin/nsenter -p x -k nsenter_exec
+-w /usr/bin/strace -p x -k strace_exec
+-w /sbin/modprobe -p x -k modprobe_exec
+-a always,exit -F arch=b64 -S mount -F key=mount_attempt
