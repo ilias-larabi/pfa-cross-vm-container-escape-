@@ -1,0 +1,4 @@
+# Le secret est monte pendant UNE instruction, il n'est ecrit dans aucune couche
+FROM alpine:3.20
+RUN --mount=type=secret,id=demo wc -c < /run/secrets/demo > /tmp/longueur.txt
+CMD ["sleep", "3600"]

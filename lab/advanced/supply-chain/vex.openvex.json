@@ -1,0 +1,16 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/ilias-larabi/pfa-cross-vm-container-escape-/vex/0001",
+  "author": "Zakaria - trinome PFA",
+  "timestamp": "2026-12-29T20:40:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": { "name": "CVE-2026-124334" },
+      "products": [ { "@id": "pkg:oci/nginx?repository_url=index.docker.io/library" } ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "Composant curl present dans l'image mais non invoque par le service nginx du lab."
+    }
+  ]
+}
