@@ -1,0 +1,4 @@
+FROM alpine:3.20
+RUN echo "demo-secret-valeur-factice" > /tmp/secret.txt
+RUN rm /tmp/secret.txt
+CMD ["sleep", "3600"]
