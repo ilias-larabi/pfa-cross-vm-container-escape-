@@ -1,0 +1,3 @@
+ignore:
+  - vulnerability: CVE-2026-124334
+    reason: "vulnerable_code_not_in_execute_path - voir lab/advanced/supply-chain/vex.openvex.json"
