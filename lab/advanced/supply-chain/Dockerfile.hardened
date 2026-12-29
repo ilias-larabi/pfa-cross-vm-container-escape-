@@ -1,9 +1,12 @@
-FROM alpine:3.20 AS build
-WORKDIR /app
-RUN echo "ok" > /app/health.txt
+# Stage 1 : compilation (jamais livre)
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY lab/advanced/supply-chain/app/ .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /pfa-app .
 
+# Stage 2 : image finale, sans shell ni gestionnaire de paquets
 FROM gcr.io/distroless/static-debian12:nonroot
-WORKDIR /app
-COPY --from=build /app /app
+COPY --from=build /pfa-app /pfa-app
 USER 65532:65532
-CMD ["health.txt"]
+EXPOSE 8080
+ENTRYPOINT ["/pfa-app"]
