@@ -1,9 +1,10 @@
 """IsolGuard : audit, correction et surveillance de l'isolation des VM et des conteneurs."""
 import argparse
 import json
+import socket
 import sys
 
-from . import collecte, journal, regles, surveillance, tableau
+from . import collecte, evaluation, hote, journal, regles, surveillance, tableau
 
 
 def auditer(args):
@@ -77,6 +78,20 @@ def cmd_corriger(args):
                 print(f"- {x['regle']} : {x['correction']}")
 
 
+def cmd_evaluer(args):
+    lignes = evaluation.evaluer(args.image, args.essais)
+    evaluation.afficher(evaluation.resumer(lignes))
+    if args.sortie:
+        evaluation.enregistrer(args.sortie, args.image, lignes)
+
+
+def cmd_hote(args):
+    try:
+        print(f"{hote.importer(journal.ouvrir(), socket.gethostname())} nouvelle(s) alerte(s) auditd")
+    except (RuntimeError, OSError) as e:
+        sys.exit(f"auditd non lu : {e}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="isolguard", description=__doc__)
     s = p.add_subparsers(dest="cmd", required=True)
@@ -97,6 +112,13 @@ def main(argv=None):
     q.add_argument("--repondre", action="store_true", help="met en pause les conteneurs critiques")
     q.add_argument("--duree", type=int)
     q.set_defaults(f=lambda a: surveillance.surveiller(journal.ouvrir(), a.repondre, a.duree))
+    q = s.add_parser("evaluer", help="mesure détection, fausses alertes et délais")
+    q.add_argument("--image", default="alpine:latest")
+    q.add_argument("--essais", type=int, default=20)
+    q.add_argument("--sortie", help="fichier JSON des résultats")
+    q.set_defaults(f=cmd_evaluer)
+    q = s.add_parser("hote", help="importe les alertes auditd (sudo)")
+    q.set_defaults(f=cmd_hote)
     q = s.add_parser("tableau")
     q.add_argument("--port", type=int, default=8090)
     q.set_defaults(f=lambda a: tableau.servir(a.port))

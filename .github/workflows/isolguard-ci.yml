@@ -1,0 +1,27 @@
+name: IsolGuard CI
+
+on:
+  push:
+    branches: [main, isolguard]
+    paths: ["isolguard/**", ".github/workflows/isolguard-ci.yml"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests-et-evaluation:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: isolguard
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tests unitaires
+        run: python3 -m unittest -v
+      - name: Evaluer la detection sur de vrais conteneurs
+        run: |
+          docker pull -q alpine:latest
+          python3 -m isolguard evaluer --essais 10 --sortie evaluation.json
+          python3 -c "import json; r = json.load(open('evaluation.json'))['resume']; assert r['detectes'] == r['critiques'] and r['fausses_alertes'] == 0, r"

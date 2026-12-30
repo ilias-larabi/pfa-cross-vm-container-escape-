@@ -44,15 +44,18 @@ def traiter(db, ev, repondre, userns, dire=print):
              + (f" | {reponse}" + (f" en {delai} ms" if delai else "") if reponse else ""))
 
 
-def surveiller(db, repondre=False, duree=None):
+def surveiller(db, repondre=False, duree=None, silencieux=False):
     userns = collecte.userns_actif()
     p = subprocess.Popen(["docker", "events", "--filter", "type=container", "--format", "{{json .}}"],
                          stdout=subprocess.PIPE, text=True)
     if duree:
-        threading.Timer(duree, p.terminate).start()
-    print("Surveillance active", "avec réponse automatique" if repondre else "sans réponse", flush=True)
+        minuterie = threading.Timer(duree, p.terminate)
+        minuterie.daemon = True
+        minuterie.start()
+    dire = (lambda m: None) if silencieux else (lambda m: print(m, flush=True))
+    dire("Surveillance active " + ("avec réponse automatique" if repondre else "sans réponse"))
     try:
         for ligne in p.stdout:
-            traiter(db, json.loads(ligne), repondre, userns, lambda m: print(m, flush=True))
+            traiter(db, json.loads(ligne), repondre, userns, dire)
     except KeyboardInterrupt:
         p.terminate()

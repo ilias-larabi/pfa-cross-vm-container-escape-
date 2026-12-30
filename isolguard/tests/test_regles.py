@@ -1,7 +1,7 @@
 import unittest
 from unittest import mock
 
-from isolguard import collecte, journal, regles, tableau
+from isolguard import collecte, evaluation, hote, journal, regles, tableau
 
 SUR = {"HostConfig": {"CapDrop": ["ALL"], "SecurityOpt": ["no-new-privileges:true"], "Memory": 1, "PidsLimit": 50,
                       "ReadonlyRootfs": True, "NetworkMode": "n"}, "Config": {"User": "1000"}, "Mounts": []}
@@ -71,6 +71,20 @@ class Machines(unittest.TestCase):
         self.assertEqual(set(regles.auditer_zones(r, z)), {"web", "db"})
         self.assertEqual(regles.auditer_zones(r, {**z, "db": "dmz"}), {})
         self.assertEqual(regles.auditer_zones(r, z, [["interne", "dmz"]]), {})
+
+
+class Mesures(unittest.TestCase):
+    def test_auditd_ignore_chargement(self):
+        b = ('type=SYSCALL msg=audit(17.5:9): comm="strace" key="strace_exec"\n'
+             'type=SYSCALL msg=audit(18.5:10): comm="auditctl" key="strace_exec"\n')
+        self.assertEqual(list(hote.evenements(b)), [("17.5:9", 17.5, "strace")])
+
+    def test_resume(self):
+        x = {"detection_ms": 10, "reponse_ms": 20}
+        r = evaluation.resumer([{"attendu": True, "alerte": True, "pause": True, **x},
+                                {"attendu": True, "alerte": False, "pause": False, "detection_ms": None, "reponse_ms": None},
+                                {"attendu": False, "alerte": True, "pause": True, **x}])
+        self.assertEqual((r["detectes"], r["critiques"], r["fausses_alertes"]), (1, 2, 1))
 
 
 class Tableau(unittest.TestCase):

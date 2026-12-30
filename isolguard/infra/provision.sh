@@ -3,7 +3,7 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -y -q curl auditd
+apt-get install -y -q curl auditd strace
 
 cat > /usr/local/bin/tester-db <<'EOF'
 #!/bin/bash
