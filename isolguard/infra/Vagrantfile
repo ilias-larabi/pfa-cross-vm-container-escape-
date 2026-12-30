@@ -1,0 +1,34 @@
+# Trois VM : dmz (exposee), app (Docker), db (interne).
+# PFA_MODE=plat     : avant, un seul reseau, partages actifs avec l'hote
+# PFA_MODE=segmente : apres, reseaux separes et VM durcies (valeur par defaut)
+PLAT = ENV.fetch("PFA_MODE", "segmente") == "plat"
+
+VMS = {
+  "dmz" => { ram: 1024, plat: [["pfa-plat", "10.10.0.10"]], segmente: [["pfa-dmz", "10.10.1.10"]] },
+  "app" => { ram: 2048, plat: [["pfa-plat", "10.10.0.20"]],
+             segmente: [["pfa-dmz", "10.10.1.20"], ["pfa-interne", "10.10.2.20"]] },
+  "db"  => { ram: 1024, plat: [["pfa-plat", "10.10.0.30"]], segmente: [["pfa-interne", "10.10.2.30"]] }
+}
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-24.04"
+  config.vm.synced_folder ".", "/vagrant", disabled: !PLAT
+
+  VMS.each do |nom, v|
+    config.vm.define nom do |m|
+      m.vm.hostname = "vm-#{nom}"
+      v[PLAT ? :plat : :segmente].each do |reseau, ip|
+        m.vm.network "private_network", ip: ip, virtualbox__intnet: reseau
+      end
+      m.vm.provider "virtualbox" do |vb|
+        vb.name = "pfa-vm-#{nom}"
+        vb.memory = v[:ram]
+        vb.cpus = 1
+        partage = PLAT ? "bidirectional" : "disabled"
+        vb.customize ["modifyvm", :id, "--clipboard-mode", partage, "--drag-and-drop", partage]
+        vb.customize ["modifyvm", :id, "--vrde", "off", "--nested-hw-virt", "off", "--accelerate-3d", "off"]
+      end
+      m.vm.provision "shell", path: "provision.sh", args: [nom]
+    end
+  end
+end

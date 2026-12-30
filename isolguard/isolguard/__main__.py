@@ -1,0 +1,105 @@
+"""IsolGuard : audit, correction et surveillance de l'isolation des VM et des conteneurs."""
+import argparse
+import json
+import sys
+
+from . import collecte, journal, regles, surveillance, tableau
+
+
+def auditer(args):
+    zones = json.load(open(args.zones, encoding="utf-8")) if args.zones else {}
+    autorises = zones.pop("_autorises", [])
+    cibles, reseaux, notes = [], {}, []
+    if not args.vm_seulement:
+        try:
+            userns = collecte.userns_actif()
+            for c in collecte.conteneurs():
+                nom = c["Name"].lstrip("/")
+                cibles.append(("conteneur", nom, regles.auditer_conteneur(c, userns), []))
+                reseaux[nom] = {f"docker:{n}" for n in c["NetworkSettings"]["Networks"] if n not in ("none", "host")}
+                zones.setdefault(nom, (c["Config"].get("Labels") or {}).get("isolguard.zone"))
+        except (RuntimeError, OSError) as e:
+            notes.append(f"Docker non audité : {e}")
+    if not args.conteneurs_seulement:
+        try:
+            vms = [collecte.lire_showvminfo(open(f, encoding="utf-8").read()) for f in args.fichier_vm or []] \
+                  or collecte.machines()
+            for vm in vms:
+                constats, inconnus = regles.auditer_vm(vm)
+                cibles.append(("VM", vm.get("name", "?"), constats, inconnus))
+                reseaux[vm.get("name", "?")] = regles.reseaux_vm(vm)
+        except (RuntimeError, OSError) as e:
+            notes.append(f"VirtualBox non audité : {e}")
+    lateral = regles.auditer_zones(reseaux, zones, autorises)
+    resultat = [{"type": t, "nom": n, "score": regles.score(c + lateral.get(n, [])),
+                 "constats": [x.dict() for x in c + lateral.get(n, [])], "non_verifie": i} for t, n, c, i in cibles]
+    return resultat, notes
+
+
+def cmd_audit(args):
+    resultat, notes = auditer(args)
+    for n in notes:
+        print("ATTENTION", n, file=sys.stderr)
+    if not resultat:
+        sys.exit("Aucune cible auditée")
+    total = round(sum(c["score"] for c in resultat) / len(resultat))
+    if args.json:
+        print(json.dumps({"score": total, "cibles": resultat}, ensure_ascii=False, indent=1))
+    else:
+        for c in sorted(resultat, key=lambda c: c["score"]):
+            print(f"\n{c['type']} {c['nom']} : {c['score']}/100")
+            for x in c["constats"]:
+                print(f"  [{x['gravite']:8}] {x['regle']} {x['titre']}")
+            if c["non_verifie"]:
+                print("  [non vérifié]", ", ".join(c["non_verifie"]))
+        print(f"\nScore global : {total}/100 ({len(resultat)} cibles)")
+    db = journal.ouvrir()
+    journal.enregistrer(db, args.etiquette, total, resultat)
+    if args.seuil is not None and total < args.seuil:
+        sys.exit(2)
+
+
+def cmd_corriger(args):
+    """Affiche les corrections, sans jamais les appliquer."""
+    resultat, _ = auditer(args)
+    for c in resultat:
+        if not c["constats"]:
+            continue
+        print(f"\n# {c['type']} {c['nom']}")
+        for x in c["constats"]:
+            if x["correction"].startswith("--"):
+                print(f'VBoxManage modifyvm "{c["nom"]}" {x["correction"]}')
+            elif x["correction"].startswith("sharedfolder:"):
+                print(f'VBoxManage sharedfolder remove "{c["nom"]}" --name="{x["correction"][13:]}"')
+            else:
+                print(f"- {x['regle']} : {x['correction']}")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="isolguard", description=__doc__)
+    s = p.add_subparsers(dest="cmd", required=True)
+    for nom, f in (("audit", cmd_audit), ("corriger", cmd_corriger)):
+        q = s.add_parser(nom)
+        q.add_argument("--zones", help="JSON {nom: zone}")
+        q.add_argument("--fichier-vm", action="append", help="sortie showvminfo --machinereadable")
+        g = q.add_mutually_exclusive_group()
+        g.add_argument("--vm-seulement", action="store_true")
+        g.add_argument("--conteneurs-seulement", action="store_true")
+        q.set_defaults(f=f)
+        if nom == "audit":
+            q.add_argument("--json", action="store_true")
+            q.add_argument("--etiquette", default="")
+            q.add_argument("--seuil", type=int, help="code retour 2 si le score est inférieur")
+    q = s.add_parser("surveiller")
+    q.add_argument("--repondre", action="store_true", help="met en pause les conteneurs critiques")
+    q.add_argument("--duree", type=int)
+    q.set_defaults(f=lambda a: surveillance.surveiller(journal.ouvrir(), a.repondre, a.duree))
+    q = s.add_parser("tableau")
+    q.add_argument("--port", type=int, default=8090)
+    q.set_defaults(f=lambda a: tableau.servir(a.port))
+    a = p.parse_args(argv)
+    a.f(a)
+
+
+if __name__ == "__main__":
+    main()
