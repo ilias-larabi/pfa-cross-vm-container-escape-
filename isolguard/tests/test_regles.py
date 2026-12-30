@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 from isolguard import collecte, journal, regles, tableau
 
@@ -50,6 +51,17 @@ class Machines(unittest.TestCase):
 
     def test_cle_absente_signalee(self):
         self.assertEqual(regles.auditer_vm({"name": "a"})[1][0], "clipboard")
+
+    def test_vm_inaccessible_ignoree(self):
+        def faux(cmd, delai=30):
+            if cmd[1] == "list":
+                return '"a" {1}\r\n"<inaccessible>" {2}\r\n'
+            if cmd[2] == "{2}":
+                raise RuntimeError("The object functionality is limited")
+            return VM_SURE
+        with mock.patch.object(collecte, "executer", faux), mock.patch.object(collecte, "vboxmanage", lambda: "v"):
+            lues, illisibles = collecte.machines()
+        self.assertEqual(([v["name"] for v in lues], illisibles), (["a"], ["{2}"]))
 
     def test_zones(self):
         r = {"web": {"intnet:plat"}, "db": {"intnet:plat"}, "x": {"intnet:autre"}}

@@ -22,8 +22,10 @@ def auditer(args):
             notes.append(f"Docker non audité : {e}")
     if not args.conteneurs_seulement:
         try:
-            vms = [collecte.lire_showvminfo(open(f, encoding="utf-8").read()) for f in args.fichier_vm or []] \
-                  or collecte.machines()
+            vms = [collecte.lire_showvminfo(open(f, encoding="utf-8").read()) for f in args.fichier_vm or []]
+            if not vms:
+                vms, illisibles = collecte.machines()
+                notes += [f"VM inaccessible, non auditée : {n}" for n in illisibles]
             for vm in vms:
                 constats, inconnus = regles.auditer_vm(vm)
                 cibles.append(("VM", vm.get("name", "?"), constats, inconnus))
