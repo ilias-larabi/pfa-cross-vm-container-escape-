@@ -4,7 +4,7 @@ import json
 import socket
 import sys
 
-from . import collecte, evaluation, hote, journal, regles, surveillance, tableau
+from . import admission, collecte, evaluation, hote, journal, regles, surveillance, tableau
 
 
 def auditer(args):
@@ -92,6 +92,15 @@ def cmd_hote(args):
         sys.exit(f"auditd non lu : {e}")
 
 
+def cmd_admission(args):
+    options = []
+    if args.identite:
+        options = ["--certificate-identity", args.identite, "--certificate-oidc-issuer", args.emetteur]
+    elif args.cle_publique:
+        options = ["--key", args.cle_publique] + (["--insecure-ignore-tlog=true"] if args.sans_journal else [])
+    admission.servir(args.port, args.certificat, args.cle, admission.Signatures(options) if options else None, args.strict)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="isolguard", description=__doc__)
     s = p.add_subparsers(dest="cmd", required=True)
@@ -119,6 +128,16 @@ def main(argv=None):
     q.set_defaults(f=cmd_evaluer)
     q = s.add_parser("hote", help="importe les alertes auditd (sudo)")
     q.set_defaults(f=cmd_hote)
+    q = s.add_parser("admission", help="contrôleur d'admission Kubernetes")
+    q.add_argument("--port", type=int, default=8443)
+    q.add_argument("--certificat", required=True)
+    q.add_argument("--cle", required=True)
+    q.add_argument("--identite", help="workflow GitHub autorisé à signer (keyless)")
+    q.add_argument("--emetteur", default="https://token.actions.githubusercontent.com")
+    q.add_argument("--cle-publique", help="clé publique cosign, si pas d'identité")
+    q.add_argument("--sans-journal", action="store_true", help="lab hors ligne : ignore le journal de transparence")
+    q.add_argument("--strict", action="store_true", help="bloque aussi les constats moyens et faibles")
+    q.set_defaults(f=cmd_admission)
     q = s.add_parser("tableau")
     q.add_argument("--port", type=int, default=8090)
     q.set_defaults(f=lambda a: tableau.servir(a.port))

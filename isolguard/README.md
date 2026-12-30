@@ -10,6 +10,7 @@ Python 3 seul, sans dépendance.
 | `python3 -m isolguard surveiller --repondre` | Détecte un conteneur critique au démarrage et le met en pause |
 | `sudo python3 -m isolguard hote` | Importe les alertes auditd de l'hôte (règles : `infra/isolguard.rules`) |
 | `python3 -m isolguard evaluer` | Mesure détection, fausses alertes et délais sur 20 essais |
+| `python3 -m isolguard admission` | Contrôleur d'admission Kubernetes : refuse un pod dangereux ou non signé avant son démarrage |
 | `python3 -m isolguard tableau` | Tableau de bord sur `http://127.0.0.1:8090` |
 
 Chaque cible part de 100 points : critique −40, haute −20, moyenne −8, faible −3. Une cible qui a un constat critique
@@ -17,6 +18,9 @@ ne dépasse pas 49. Le score global est la moyenne des cibles.
 
 La règle R01 signale deux cibles de zones différentes sur un même réseau. Zones : `--zones infra/zones.json` pour les
 VM, étiquette `isolguard.zone` pour les conteneurs. `_autorises` liste les couples de zones reliées volontairement.
+
+## Kubernetes (vm-k3s)
+`infra/k3s/installer.sh` installe k3s, cosign et le contrôleur comme webhook d'admission. `failurePolicy: Fail` : si le contrôleur est arrêté, aucun nouveau pod n'est admis. Seules les images signées par la CI du projet et fixées par empreinte sont acceptées.
 
 ## Limites
 - Audit de configuration : aucune faille de l'hyperviseur ou du noyau n'est recherchée ni exploitée.

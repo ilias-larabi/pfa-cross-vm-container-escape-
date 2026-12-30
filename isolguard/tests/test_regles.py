@@ -1,7 +1,7 @@
 import unittest
 from unittest import mock
 
-from isolguard import collecte, evaluation, hote, journal, regles, tableau
+from isolguard import admission, collecte, evaluation, hote, journal, regles, tableau
 
 SUR = {"HostConfig": {"CapDrop": ["ALL"], "SecurityOpt": ["no-new-privileges:true"], "Memory": 1, "PidsLimit": 50,
                       "ReadonlyRootfs": True, "NetworkMode": "n"}, "Config": {"User": "1000"}, "Mounts": []}
@@ -71,6 +71,37 @@ class Machines(unittest.TestCase):
         self.assertEqual(set(regles.auditer_zones(r, z)), {"web", "db"})
         self.assertEqual(regles.auditer_zones(r, {**z, "db": "dmz"}), {})
         self.assertEqual(regles.auditer_zones(r, z, [["interne", "dmz"]]), {})
+
+
+class Admission(unittest.TestCase):
+    SUR = {"securityContext": {"runAsNonRoot": True}, "containers": [{
+        "name": "a", "image": "r/a@sha256:" + "0" * 64, "resources": {"limits": {"memory": "1"}},
+        "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}}}]}
+
+    def decide(self, spec, **k):
+        return admission.decider({"request": {"uid": "1", "object": {"spec": spec}}}, **k)[0]["response"]
+
+    def test_conforme(self):
+        self.assertEqual(self.decide(self.SUR, strict=True), {"uid": "1", "allowed": True})
+
+    def test_refus(self):
+        for cle in ("containers", "initContainers", "ephemeralContainers"):
+            r = self.decide({cle: [{"name": "x", "securityContext": {"privileged": True}}]})
+            self.assertFalse(r["allowed"], cle)
+        for spec in ({"hostPID": True}, {"volumes": [{"hostPath": {"path": "/"}}]}):
+            self.assertFalse(self.decide({**self.SUR, **spec})["allowed"])
+
+    def test_signature(self):
+        s = admission.Signatures([])
+        with mock.patch.object(admission.subprocess, "run", return_value=mock.Mock(returncode=1)):
+            self.assertFalse(self.decide(self.SUR, signatures=s)["allowed"])
+        with mock.patch.object(admission.subprocess, "run", side_effect=OSError):
+            self.assertFalse(self.decide(self.SUR, signatures=s)["allowed"])
+        with mock.patch.object(admission.subprocess, "run", return_value=mock.Mock(returncode=0)):
+            self.assertTrue(self.decide(self.SUR, signatures=s)["allowed"])
+        for image in ("r/a:latest", "--key=x@sha256:" + "0" * 64):
+            c = {"containers": [{**self.SUR["containers"][0], "image": image}]}
+            self.assertFalse(self.decide(c, signatures=s)["allowed"], image)
 
 
 class Mesures(unittest.TestCase):
