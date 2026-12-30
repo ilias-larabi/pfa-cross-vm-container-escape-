@@ -39,10 +39,11 @@ def lire_showvminfo(texte):
     return vm
 
 
-def machines():
+def machines(prefixe=""):
     """Rend (machines lisibles, identifiants illisibles) : une VM inaccessible ne bloque pas l'audit."""
     v, lues, illisibles = vboxmanage(), [], []
-    noms = [l.rsplit(" ", 1)[1] for l in executer([v, "list", "vms"]).splitlines() if l.strip().endswith("}")]
+    lignes = [l.strip() for l in executer([v, "list", "vms"]).splitlines() if l.strip().endswith("}")]
+    noms = [l.rsplit(" ", 1)[1] for l in lignes if l.startswith('"' + prefixe)]
     for n in noms:
         try:
             lues.append(lire_showvminfo(executer([v, "showvminfo", n, "--machinereadable"])))

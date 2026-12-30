@@ -61,7 +61,9 @@ class Machines(unittest.TestCase):
             return VM_SURE
         with mock.patch.object(collecte, "executer", faux), mock.patch.object(collecte, "vboxmanage", lambda: "v"):
             lues, illisibles = collecte.machines()
+            filtrees = collecte.machines("a")
         self.assertEqual(([v["name"] for v in lues], illisibles), (["a"], ["{2}"]))
+        self.assertEqual((len(filtrees[0]), filtrees[1]), (1, []))
 
     def test_zones(self):
         r = {"web": {"intnet:plat"}, "db": {"intnet:plat"}, "x": {"intnet:autre"}}

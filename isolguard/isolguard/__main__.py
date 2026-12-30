@@ -24,7 +24,7 @@ def auditer(args):
         try:
             vms = [collecte.lire_showvminfo(open(f, encoding="utf-8").read()) for f in args.fichier_vm or []]
             if not vms:
-                vms, illisibles = collecte.machines()
+                vms, illisibles = collecte.machines(args.vm_prefixe)
                 notes += [f"VM inaccessible, non auditée : {n}" for n in illisibles]
             for vm in vms:
                 constats, inconnus = regles.auditer_vm(vm)
@@ -84,6 +84,7 @@ def main(argv=None):
         q = s.add_parser(nom)
         q.add_argument("--zones", help="JSON {nom: zone}")
         q.add_argument("--fichier-vm", action="append", help="sortie showvminfo --machinereadable")
+        q.add_argument("--vm-prefixe", default="", help="n'auditer que les VM dont le nom commence ainsi")
         g = q.add_mutually_exclusive_group()
         g.add_argument("--vm-seulement", action="store_true")
         g.add_argument("--conteneurs-seulement", action="store_true")
