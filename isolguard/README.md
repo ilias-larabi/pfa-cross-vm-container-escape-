@@ -1,7 +1,7 @@
 # IsolGuard
 
 Audite, durcit et surveille l'isolation des **machines virtuelles** (VirtualBox) et des **conteneurs** (Docker).
-Python 3 seul, sans dépendance.
+Python 3 seul, sans dépendance. Conception : `docs/conception-isolguard.md`.
 
 | Commande | Rôle |
 |---|---|
@@ -11,6 +11,8 @@ Python 3 seul, sans dépendance.
 | `sudo python3 -m isolguard hote` | Importe les alertes auditd de l'hôte (règles : `infra/isolguard.rules`) |
 | `python3 -m isolguard evaluer` | Mesure détection, fausses alertes et délais sur 20 essais |
 | `python3 -m isolguard admission` | Contrôleur d'admission Kubernetes : refuse un pod dangereux ou non signé avant son démarrage |
+| `isolguard serveur init\|lancer\|enroler\|importer` | Serveur central : incidents, machines, MITRE ATT&CK, rapport |
+| `isolguard rejoindre`, `isolguard agent` | Enrôle une machine, puis envoie ses constats et ses alertes |
 | `python3 -m isolguard tableau` | Tableau de bord sur `http://127.0.0.1:8090` |
 
 Chaque cible part de 100 points : critique −40, haute −20, moyenne −8, faible −3. Une cible qui a un constat critique

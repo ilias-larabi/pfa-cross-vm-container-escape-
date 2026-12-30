@@ -22,15 +22,13 @@ echo "[3/4] certificat et service"
 install -d -m 700 "$CONF"
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 90 -subj "/CN=isolguard" \
   -addext "subjectAltName=IP:127.0.0.1" -keyout "$CONF/tls.key" -out "$CONF/tls.crt" 2>/dev/null
-rm -rf /opt/isolguard && install -d /opt/isolguard && cp -r "$ICI/../../isolguard" /opt/isolguard/
 cat > /etc/systemd/system/isolguard-admission.service <<EOF
 [Unit]
 Description=Controleur d'admission IsolGuard
 Before=k3s.service
 [Service]
-WorkingDirectory=/opt/isolguard
-Environment=HOME=$CONF ISOLGUARD_DB=$CONF/isolguard.db PYTHONUNBUFFERED=1
-ExecStart=/usr/bin/python3 -m isolguard admission --certificat $CONF/tls.crt --cle $CONF/tls.key --identite $IDENTITE
+Environment=HOME=$CONF PYTHONUNBUFFERED=1
+ExecStart=/usr/local/bin/isolguard admission --certificat $CONF/tls.crt --cle $CONF/tls.key --identite $IDENTITE
 Restart=always
 [Install]
 WantedBy=multi-user.target

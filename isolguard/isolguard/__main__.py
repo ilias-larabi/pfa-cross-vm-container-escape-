@@ -1,10 +1,11 @@
 """IsolGuard : audit, correction et surveillance de l'isolation des VM et des conteneurs."""
 import argparse
 import json
+import os
 import socket
 import sys
 
-from . import admission, collecte, evaluation, hote, journal, regles, surveillance, tableau
+from . import admission, agent, collecte, evaluation, hote, journal, regles, serveur, surveillance, tableau
 
 
 def auditer(args):
@@ -101,6 +102,47 @@ def cmd_admission(args):
     admission.servir(args.port, args.certificat, args.cle, admission.Signatures(options) if options else None, args.strict)
 
 
+def cmd_serveur(args):
+    crt = os.path.join(args.dossier, "serveur.crt")
+    if args.action == "init":
+        print(f"Compte : admin\nMot de passe : {serveur.initialiser(args.dossier)}\nIl ne sera plus affiché.")
+        return
+    if not os.path.exists(crt):
+        sys.exit("Lancez d'abord : serveur init")
+    if args.action == "lancer":
+        print(f"Serveur central sur https://{args.adresse}:{args.port}", flush=True)
+        serveur.creer(args.dossier, args.adresse, args.port).serve_forever()
+    if not args.nom:
+        sys.exit("Précisez --nom")
+    db = serveur.ouvrir(args.dossier)
+    if args.action == "enroler":
+        jeton = serveur.enroler(db, args.nom)
+        print("À exécuter sur la machine à suivre :\nsudo isolguard rejoindre --serveur "
+              f"{args.url} --empreinte {serveur.empreinte(args.dossier)} --jeton {jeton} && sudo systemctl restart isolguard-agent")
+    elif args.action == "importer":
+        with open(args.fichier, encoding="utf-8-sig") as f:
+            donnees = json.load(f)
+        serveur.enroler(db, args.nom)      # source sans agent : son jeton n'est jamais communiqué
+        serveur.recevoir(db, args.nom, {"audit": donnees["cibles"]})
+        print(f"Audit importé pour {args.nom} : {donnees['score']}/100")
+
+
+def cmd_rejoindre(args):
+    conf = {"serveur": args.serveur, "empreinte": args.empreinte, "jeton": args.jeton}
+    try:
+        agent.envoyer(conf, {"alertes": []})
+    except (OSError, RuntimeError) as e:
+        sys.exit(f"Connexion refusée, rien n'est enregistré : {e}")
+    agent.enregistrer(conf, args.conf)
+    print("Machine enrôlée")
+
+
+def cmd_agent(args):
+    with open(args.conf, encoding="utf-8") as f:
+        conf = json.load(f)
+    agent.executer(conf, args.intervalle, args.repondre, args.une_fois)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="isolguard", description=__doc__)
     s = p.add_subparsers(dest="cmd", required=True)
@@ -138,6 +180,26 @@ def main(argv=None):
     q.add_argument("--sans-journal", action="store_true", help="lab hors ligne : ignore le journal de transparence")
     q.add_argument("--strict", action="store_true", help="bloque aussi les constats moyens et faibles")
     q.set_defaults(f=cmd_admission)
+    q = s.add_parser("serveur", help="serveur central")
+    q.add_argument("action", choices=["init", "lancer", "enroler", "importer"])
+    q.add_argument("--dossier", default="/var/lib/isolguard")
+    q.add_argument("--adresse", default="127.0.0.1")
+    q.add_argument("--port", type=int, default=9443)
+    q.add_argument("--nom", help="nom de la machine")
+    q.add_argument("--url", default="https://127.0.0.1:9443", help="adresse du serveur vue par la machine")
+    q.add_argument("--fichier", help="sortie de audit --json")
+    q.set_defaults(f=cmd_serveur)
+    q = s.add_parser("rejoindre", help="enrôle cette machine auprès du serveur")
+    for o in ("--serveur", "--empreinte", "--jeton"):
+        q.add_argument(o, required=True)
+    q.add_argument("--conf", default=agent.CONF)
+    q.set_defaults(f=cmd_rejoindre)
+    q = s.add_parser("agent", help="agent permanent")
+    q.add_argument("--conf", default=agent.CONF)
+    q.add_argument("--intervalle", type=int, default=10)
+    q.add_argument("--repondre", action="store_true", help="met en pause les conteneurs critiques")
+    q.add_argument("--une-fois", action="store_true")
+    q.set_defaults(f=cmd_agent)
     q = s.add_parser("tableau")
     q.add_argument("--port", type=int, default=8090)
     q.set_defaults(f=lambda a: tableau.servir(a.port))

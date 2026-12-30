@@ -1,1 +1,33 @@
-{"pfa-vm-dmz": "dmz", "pfa-vm-app": "app", "pfa-vm-db": "interne", "_autorises": [["dmz", "app"], ["app", "interne"]]}
+{
+ "pfa-vm-dmz": "dmz",
+ "pfa-vm-app": "app",
+ "pfa-vm-db": "interne",
+ "pfa-vm-soc": "soc",
+ "pfa-vm-k3s": "kubernetes",
+ "_autorises": [
+  [
+   "dmz",
+   "app"
+  ],
+  [
+   "app",
+   "interne"
+  ],
+  [
+   "soc",
+   "dmz"
+  ],
+  [
+   "soc",
+   "app"
+  ],
+  [
+   "soc",
+   "interne"
+  ],
+  [
+   "soc",
+   "kubernetes"
+  ]
+ ]
+}

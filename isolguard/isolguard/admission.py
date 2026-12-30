@@ -115,7 +115,7 @@ def servir(port, certificat, cle, signatures, strict):
             if bloquants and not revue["request"].get("dryRun"):
                 db = journal.ouvrir()
                 for c in bloquants:
-                    journal.alerter(db, gravite=c.gravite, cible=nom, titre=c.titre, mitre=c.mitre,
+                    journal.alerter(db, t=t0, gravite=c.gravite, cible=nom, titre=c.titre, mitre=c.mitre,
                                     reponse="refusé avant démarrage", detection_ms=ms, reponse_ms=ms)
                 db.close()
             print(f"{'REFUSE' if bloquants else 'ACCEPTE'} {nom} {ms} ms", flush=True)
