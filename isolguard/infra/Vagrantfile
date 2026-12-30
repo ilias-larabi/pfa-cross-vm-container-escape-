@@ -11,7 +11,9 @@ VMS = {
 }
 
 Vagrant.configure("2") do |config|
+  # Le registre public de HashiCorp ferme le 31/12/2026 : la box doit deja etre installee
   config.vm.box = "bento/ubuntu-24.04"
+  config.vm.box_check_update = false
   config.vm.synced_folder ".", "/vagrant", disabled: !PLAT
 
   VMS.each do |nom, v|
