@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata: {name: app-signee, namespace: demo}
+spec:
+  automountServiceAccountToken: false
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: app
+      image: IMAGE_SIGNEE
+      resources: {limits: {memory: 64Mi, cpu: 200m}}
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}

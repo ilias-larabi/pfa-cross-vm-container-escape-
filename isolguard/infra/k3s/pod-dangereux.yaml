@@ -1,0 +1,12 @@
+# Image signee, mais configuration dangereuse
+apiVersion: v1
+kind: Pod
+metadata: {name: app-dangereuse, namespace: demo}
+spec:
+  hostPID: true
+  volumes: [{name: hote, hostPath: {path: /}}]
+  containers:
+    - name: app
+      image: IMAGE_SIGNEE
+      securityContext: {privileged: true}
+      volumeMounts: [{name: hote, mountPath: /hote}]
