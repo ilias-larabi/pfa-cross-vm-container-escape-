@@ -1,0 +1,33 @@
+name: Politique Compose
+
+on:
+  push:
+    branches: [main, isolguard]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  conftest:
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: 0.62.0
+      SHA256: 284231908e4cf66d156e5577c3eee2f67d9f2edf2521fa2309e0df1969f871e5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Installer Conftest (version et empreinte fixees)
+        run: |
+          curl -sSfL -o /tmp/conftest.tgz "https://github.com/open-policy-agent/conftest/releases/download/v${VERSION}/conftest_${VERSION}_Linux_x86_64.tar.gz"
+          echo "${SHA256}  /tmp/conftest.tgz" | sha256sum -c -
+          tar -xzf /tmp/conftest.tgz -C /tmp conftest
+      - name: Les fichiers Compose respectent la politique
+        run: /tmp/conftest test lab/docker/docker-compose.yml lab/docker/docker-compose-extended.yml lab/advanced/docker-compose-network.yml lab/advanced/docker-compose-namespaces.yml -p policy
+      - name: Controle negatif - une regression doit etre refusee
+        run: |
+          printf 'services:\n  test:\n    image: alpine\n    privileged: true\n' > /tmp/regression.yml
+          if /tmp/conftest test /tmp/regression.yml -p policy; then
+            echo "ECHEC : la regression n'a pas ete detectee"; exit 1
+          fi
+          echo "REGRESSION REFUSEE"

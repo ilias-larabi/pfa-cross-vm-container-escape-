@@ -1,0 +1,19 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: isolguard
+webhooks:
+  - name: pods.isolguard.local
+    admissionReviewVersions: [v1]
+    sideEffects: NoneOnDryRun
+    failurePolicy: Fail          # controleur arrete = aucun nouveau pod
+    timeoutSeconds: 15
+    clientConfig:
+      url: https://127.0.0.1:8443/valider
+      caBundle: CA_BUNDLE
+    namespaceSelector:           # les composants de k3s ne sont pas signes par le projet
+      matchExpressions:
+        - {key: kubernetes.io/metadata.name, operator: NotIn, values: [kube-system, kube-public, kube-node-lease]}
+    rules:
+      - {apiGroups: [""], apiVersions: [v1], operations: [CREATE], resources: [pods], scope: Namespaced}
+      - {apiGroups: [""], apiVersions: [v1], operations: [UPDATE], resources: [pods/ephemeralcontainers], scope: Namespaced}

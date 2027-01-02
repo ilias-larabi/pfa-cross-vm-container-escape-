@@ -18,6 +18,6 @@ Critères notés de 1 (faible) à 3 (élevé) : **D**amage, **R**eproducibility,
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `docker.sock` monté (Étape 3) | 3 | 3 | 2 | 3 | 2 | **13/15** | Contre-mesure appliquée + politique OPA (Étape 41) |
 | `ports:` publié par erreur (B.4) | 2 | 3 | 3 | 2 | 3 | **13/15** | Corrigé : réseau interne sans `ports:` (Étape 29, `55.png`) |
-| Image non signée avant Z3 | 3 | 3 | 2 | 2 | 1 | **11/15** | En cours (branche `feature/zakaria-supply-chain`) |
+| Image non signée avant Z3 | 3 | 3 | 2 | 2 | 1 | **11/15** | Traité : signature en CI, vérifiée à l'admission Kubernetes |
 | ICC non durci avant B.2 | 2 | 3 | 2 | 1 | 2 | **10/15** | Corrigé (isolation réseaux DMZ/interne, Étape 27) |
-| Secret en variable d'environnement (Z6) | 2 | 2 | 1 | 2 | 1 | **8/15** | En cours (branche `feature/zakaria-supply-chain`) |
+| Secret en variable d'environnement (Z6) | 2 | 2 | 1 | 2 | 1 | **8/15** | Traité : secret monté au build, absent des couches (`Z09`, `Z10`) |

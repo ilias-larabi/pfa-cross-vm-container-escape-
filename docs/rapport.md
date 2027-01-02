@@ -5,7 +5,7 @@
 
 **Environnement** : Windows + WSL2 (Ubuntu 24.04), Docker Engine 29.10.1 installé directement dans Ubuntu, cgroups v2.
 
-Le périmètre pratique porte sur les conteneurs ; l'évasion de machine virtuelle est traitée au niveau de l'état de l'art (voir `docs/contexte-etat-art.md`).
+Ce rapport décrit les scénarios de conteneurs (sections 2 à 6), puis la plateforme IsolGuard (section 7), qui étend le travail aux machines virtuelles et à Kubernetes. L'évasion d'hyperviseur est traitée au niveau de l'état de l'art (voir `docs/contexte-etat-art.md`).
 
 ## 2. Module A — Évasion & durcissement conteneur (Étapes 1–24)
 
@@ -38,7 +38,7 @@ Le périmètre pratique porte sur les conteneurs ; l'évasion de machine virtuel
 * Segmentation DMZ / interne : la base n'est plus joignable depuis l'attaquant (2/3).
 * Publication de port : `ports:` reste sans effet tant que le service n'est rattaché qu'à un réseau `internal: true` (`43.png`). Dès que le même service rejoint aussi un réseau classique, le port devient joignable depuis l'hôte. Les trois cas sont comparés dans `55.png` (script `lab/advanced/test-exposition-port.sh`). Correction : réseau interne sans `ports:`, l'accès légitime entre conteneurs restant possible.
 * Distinction double-attachement réseau vs forwarding IP réel (`ip_forward`, `CAP_NET_ADMIN`).
-* Sonde `tcpdump` pour détecter les flux intra-segment anormaux.
+* Sonde `tcpdump` : essayée, mais la capture `45.png` ne montre pas de détection (section 6.1).
 * Synthèse MITRE et limite documentée de la matrice *Containers* (voir `docs/mitre-module-b.md`).
 
 ## 4. Module C — Isolation noyau & runtime (Étapes 32–34)
@@ -75,8 +75,41 @@ Une relecture des captures a montré que certaines n'établissent pas encore ce 
 | Captures | Constat | Action |
 | :--- | :--- | :--- |
 | `26.png` – `27.png` | Résultat attendu non obtenu | Étape présentée comme étude, non comme démonstration |
+| `45.png` | La sonde n'a pas obtenu d'adresse valide | Non utilisée comme preuve ; la détection repose sur IsolGuard |
 
-## 7. Suite du projet (trinôme)
-* **Zakaria** — supply chain : SBOM (Syft), scan (Grype), signature (Cosign), build durci, secrets — branche `feature/zakaria-supply-chain`.
-* **Yassine** — détection runtime (auditd), télémétrie, CI/CD sécurisé, non-régression, playbook — branche `feature/yassine-detection-cicd`.
-* **Finalisation** — synthèse finale (`docs/synthese-finale.md`), mise à jour de la carte ATT&CK et des ADR après merge des deux branches.
+## 7. Plateforme IsolGuard
+Conception complète : `docs/conception-isolguard.md`.
+
+### 7.1 Isolation entre machines virtuelles
+Trois VM (`dmz`, `app`, `db`) sont créées par Vagrant dans deux configurations.
+
+| | Réseau plat | Après segmentation | Après correction |
+|---|---|---|---|
+| `vm-dmz` vers `vm-db` | joignable | injoignable | injoignable |
+| `vm-app` vers `vm-db` | non mesuré | joignable | non mesuré |
+| Score IsolGuard | 51/100 | 80/100 | 100/100 |
+| Preuve | `P01` | `P03a`, `P03b` | `P05` |
+
+Le passage à 80 vient d'un écart réel trouvé par l'outil : VirtualBox avait gardé le dossier partagé de l'ancienne configuration, alors qu'il était retiré de Vagrant.
+
+### 7.2 Détection et réponse
+IsolGuard écoute les événements Docker. Un conteneur avec un constat critique est mis en pause.
+Mesure sur un runner GitHub Actions (2 janvier 2027, 10 conteneurs critiques et 10 normaux) : 10/10 détectés, 0/10 fausse alerte, réponse médiane 40 ms, maximum 57 ms. Les cas critiques sont trois configurations connues : `--privileged`, `docker.sock` et racine de l'hôte montée. Ce résultat ne vaut pas pour une attaque inconnue.
+
+### 7.3 Supply chain et admission Kubernetes
+La CI de Zakaria construit, analyse et signe l'image sans clé stockée. Le contrôleur d'admission vérifie cette signature avant le démarrage de chaque pod.
+
+| Pod | Décision | Règle |
+|---|---|---|
+| Image signée, configuration correcte | admis, état `Running` | |
+| Image publique non signée | refusé | K11 |
+| Image signée, `hostPID`, racine montée, `privileged` | refusé | K01, K02, K03 |
+| Contrôleur arrêté | refusé | `failurePolicy: Fail` |
+
+Preuve : workflow « Plateforme de bout en bout », job `kubernetes`. La première vérification d'une signature a pris 1,8 s, car cosign contacte les services Sigstore. Un succès est ensuite gardé dix minutes.
+
+### 7.4 Serveur central
+Chaque machine envoie ses constats et ses alertes au serveur central, qui regroupe les alertes proches en incidents. Le job `serveur-et-agent` vérifie la chaîne complète : deux alertes auditd et un conteneur mis en pause dans le même incident.
+
+### 7.5 Travaux de Yassine
+Règles auditd, scripts de corrélation et d'export, mapping MITRE et playbook sont sur la branche `feature/yassine-detection-cicd`.

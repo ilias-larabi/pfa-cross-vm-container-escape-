@@ -1,0 +1,44 @@
+# Cinq VM. dmz, app, db : zones applicatives. soc : serveur central. k3s : Kubernetes.
+# PFA_MODE=plat : avant, un seul reseau applicatif et partages actifs. PFA_MODE=segmente (defaut) : apres.
+# Administration : un reseau separe par machine, vers soc uniquement (un reseau commun relierait dmz a db).
+PLAT = ENV.fetch("PFA_MODE", "segmente") == "plat"
+
+VMS = {
+  "soc" => { ram: 1024, cpus: 1, adm: nil, reseaux: [] },
+  "dmz" => { ram: 1024, cpus: 1, adm: 1, reseaux: PLAT ? [["pfa-plat", "10.10.0.10"]] : [["pfa-dmz", "10.10.1.10"]] },
+  "app" => { ram: 2048, cpus: 1, adm: 2,
+             reseaux: PLAT ? [["pfa-plat", "10.10.0.20"]] : [["pfa-dmz", "10.10.1.20"], ["pfa-interne", "10.10.2.20"]] },
+  "db"  => { ram: 1024, cpus: 1, adm: 3, reseaux: PLAT ? [["pfa-plat", "10.10.0.30"]] : [["pfa-interne", "10.10.2.30"]] },
+  "k3s" => { ram: 2560, cpus: 2, adm: 4, reseaux: [] }
+}
+
+Vagrant.configure("2") do |config|
+  # Le registre public de HashiCorp ferme le 31/12/2026 : la box doit deja etre installee
+  config.vm.box = "bento/ubuntu-24.04"
+  config.vm.box_check_update = false
+
+  VMS.each do |nom, v|
+    config.vm.define nom do |m|
+      m.vm.hostname = "vm-#{nom}"
+      partage = PLAT && %w[dmz app db].include?(nom)
+      m.vm.synced_folder ".", "/vagrant", disabled: !partage
+      v[:reseaux].each { |r, ip| m.vm.network "private_network", ip: ip, virtualbox__intnet: r }
+      if nom == "soc"
+        VMS.each { |n, x| m.vm.network "private_network", ip: "10.20.#{x[:adm]}.1", virtualbox__intnet: "pfa-adm-#{n}" if x[:adm] }
+        m.vm.network "forwarded_port", guest: 9443, host: 9443, host_ip: "127.0.0.1"
+      else
+        m.vm.network "private_network", ip: "10.20.#{v[:adm]}.2", virtualbox__intnet: "pfa-adm-#{nom}"
+      end
+      m.vm.provider "virtualbox" do |vb|
+        vb.name = "pfa-vm-#{nom}"
+        vb.memory = v[:ram]
+        vb.cpus = v[:cpus]
+        etat = partage ? "bidirectional" : "disabled"
+        vb.customize ["modifyvm", :id, "--clipboard-mode", etat, "--drag-and-drop", etat]
+        vb.customize ["modifyvm", :id, "--vrde", "off", "--nested-hw-virt", "off", "--accelerate-3d", "off"]
+      end
+      m.vm.provision "file", source: "../../IsolGuard.zip", destination: "/tmp/IsolGuard.zip"
+      m.vm.provision "shell", path: "provision.sh", args: [nom]
+    end
+  end
+end

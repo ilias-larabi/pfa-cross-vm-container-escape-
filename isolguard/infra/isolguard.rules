@@ -1,0 +1,4 @@
+-a always,exit -F path=/usr/bin/nsenter -F perm=x -F auid>=1000 -F auid!=unset -F key=nsenter_exec
+-a always,exit -F path=/usr/bin/strace -F perm=x -F auid>=1000 -F auid!=unset -F key=strace_exec
+-a always,exit -F path=/usr/bin/kmod -F perm=x -F auid>=1000 -F auid!=unset -F key=modprobe_exec
+-a always,exit -F arch=b64 -S mount,move_mount -F auid>=1000 -F auid!=unset -F key=mount_attempt

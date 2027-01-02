@@ -1,42 +1,48 @@
-# PFA Red Teaming — Cross-VM / Cross-Container Escape & Hardening
+# IsolGuard — Isolation des machines virtuelles, des conteneurs et de Kubernetes
 
-Projet de fin d'année (EMSI Casablanca, cybersécurité) sur l'isolation des conteneurs Docker : vecteurs d'évasion (*container escape*), isolation réseau et mouvement latéral, durcissement système et noyau, mesure de la posture de sécurité et gouvernance.
+Projet de fin d'année, cybersécurité, EMSI Casablanca. Ilias Larabi, Zakaria Saadeddine, Yassine El Mostachrik.
 
-Travail en **trinôme** (Ilias, Zakaria, Yassine). Ce dépôt (`main`) couvre la partie d'Ilias ; les parties supply chain (Zakaria) et détection/CI-CD (Yassine) arrivent sur leurs branches dédiées.
+IsolGuard audite, impose et surveille l'isolation à trois niveaux : machines virtuelles, conteneurs et Kubernetes.
+Le projet part d'un laboratoire où les erreurs de configuration sont reproduites, mesurées, puis corrigées.
 
-## Périmètre
+| Niveau | Risque démontré | Protection | Contrôle par IsolGuard |
+|---|---|---|---|
+| Machines virtuelles | accès d'une VM à une autre sur un réseau plat | segmentation, partages avec l'hôte retirés | audit VirtualBox, règle R01 |
+| Conteneurs | `docker.sock`, `privileged`, montages, capacités | moindre privilège, seccomp, `userns-remap` | audit, détection, mise en pause |
+| Kubernetes | image non signée, pod dangereux | signature en CI, contrôle d'admission | refus avant démarrage |
 
-- **Pratique** : isolation des conteneurs (reproductible et mesurable sous WSL2 + Docker Engine natif dans Ubuntu).
-- **État de l'art** : évasion de machine virtuelle (surface d'attaque hyperviseur, ex. VENOM), documentée mais non reproduite en lab — voir `docs/contexte-etat-art.md`.
+## Résultats mesurés
 
-## Structure du dépôt
+| Mesure | Avant | Après | Preuve |
+|---|---|---|---|
+| Accès de `vm-dmz` à `vm-db` | joignable | injoignable | `P01`, `P03a` |
+| Score d'isolation des VM | 51/100 | 100/100 | `P01`, `P03b`, `P05` |
+| Violations bloquantes (Conftest) | 2 | 0 | `52.png` |
+| CVE High/Critical (`nginx:latest`, puis image durcie) | 69 | 0 | `docs/posture-scorecard.md` |
+| Root du conteneur, vu de l'hôte | UID 0 | UID 100000 | `54.png` |
+
+Un score de 100 signifie qu'aucune règle d'IsolGuard n'est enfreinte, pas que le système est invulnérable.
+
+## Dépôt
 
 | Chemin | Contenu |
-| --- | --- |
-| `lab/docker/` | Environnement Docker : scénarios vulnérables du Module A puis version durcie, image durcie (`hardened/`) |
-| `lab/advanced/` | Namespaces/cgroups, réseau segmenté (Module B), profil seccomp, baseline avant durcissement |
-| `lab/screenshots/` | Preuves numérotées `01.png`–`53.png` + audits (`trivy-alpine.json`, `docker-bench.txt`) |
-| `policy/` | Politique OPA/Conftest exécutable sur les fichiers Compose |
-| `docs/` | Rapport, méthodologie, état de l'art, threat model STRIDE/DREAD, kill chain, ADR, mapping MITRE |
+|---|---|
+| `isolguard/` | La plateforme : code Python, tests, infrastructure Vagrant, installation k3s |
+| `lab/docker/`, `lab/advanced/` | Scénarios de conteneurs, segmentation, seccomp, supply chain |
+| `lab/screenshots/` | Preuves : `01`–`56` (conteneurs), `plateforme/` (VM), `zakaria/` (supply chain) |
+| `policy/` | Politique Conftest sur les fichiers Compose |
+| `docs/` | Conception, rapport technique, STRIDE/DREAD, kill chain, décisions (ADR) |
+| `.github/workflows/` | Sécurité, supply chain signée, tests d'IsolGuard, plateforme de bout en bout |
 
-## Modules et étapes
+## Par où commencer
 
-- **Module A — Évasion & durcissement conteneur (Étapes 1–24)** : réseau bridge/host, `docker.sock`, `--privileged`, namespace PID + `SYS_PTRACE`, volumes sensibles, capacités Linux (`SYS_ADMIN`, `DAC_OVERRIDE`, `NET_RAW`, `SYS_MODULE`), `/proc`+`core_pattern`, secrets, Content Trust, namespaces, cgroups v2, audit Trivy et Docker Bench.
-- **Module B — Réseau & mouvement latéral (Étapes 25–31)** : réseau plat vs segmentation DMZ/interne, ICC, double-attachement vs forwarding IP, exposition de port vs `internal: true`, sonde de détection, synthèse MITRE.
-- **Module C — Isolation noyau & runtime (Étapes 32–34)** : profil seccomp personnalisé, audit AppArmor (limite WSL2), `userns-remap`.
-- **Gouvernance & mesure (Étapes 35–43)** : threat model STRIDE/DREAD, kill chain, carte ATT&CK Navigator, policy-as-code Conftest, scorecard de posture, Architecture Decision Records.
-
-## Documents clés
-
-- `docs/rapport.md` — rapport technique détaillé
-- `docs/methodologie.md` — démarche suivie
-- `docs/contexte-etat-art.md` — contexte et état de l'art
-- `docs/threat-model-stride.md` — STRIDE + DREAD
-- `docs/kill-chain.md` — chemin d'attaque reconstitué
-- `docs/posture-scorecard.md` — mesure avant/après
-- `docs/adr/` — décisions d'architecture (0001–0004, 0006)
-- `docs/attack-layer.json` — couche ATT&CK Navigator
+1. `docs/conception-isolguard.md` : besoins, architecture, limites
+2. `docs/rapport.md` : rapport technique
+3. Onglet **Actions**, « Plateforme de bout en bout » : serveur, agent, auditd et Kubernetes testés sur une vraie machine Linux
+4. `isolguard/README.md` : utilisation
 
 ## Cadre éthique
 
-Toutes les expérimentations offensives restent limitées à un laboratoire local isolé et autorisé. Aucune persistance malveillante, aucune exfiltration de données réelles, aucune action sur un système externe.
+Toutes les expérimentations sont limitées à un laboratoire isolé et autorisé. Aucune persistance malveillante, aucune
+exfiltration de données réelles, aucune action sur un système externe. L'évasion d'hyperviseur est traitée en état de
+l'art (`docs/contexte-etat-art.md`), sans démonstration.

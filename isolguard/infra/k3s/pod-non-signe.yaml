@@ -1,0 +1,12 @@
+# Configuration correcte, mais image publique non signee par le projet
+apiVersion: v1
+kind: Pod
+metadata: {name: app-non-signee, namespace: demo}
+spec:
+  securityContext: {runAsNonRoot: true, runAsUser: 1000, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: app
+      image: IMAGE_NON_SIGNEE
+      command: [sleep, "3600"]
+      resources: {limits: {memory: 64Mi, cpu: 200m}}
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
