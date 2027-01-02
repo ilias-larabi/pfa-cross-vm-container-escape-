@@ -1,26 +1,29 @@
-# Synthèse finale — PFA Cross-VM / Container Escape
+# Synthèse finale
 
-## Périmètre
-- **Ilias** : Modules A–C (Étapes 1–34), Threat Modeling STRIDE/DREAD, Kill Chain, Gouvernance & Policy-as-Code (Étapes 35–43)
-- **Zakaria** : Supply Chain Security, SBOM, Scan vulnérabilités, Signature Cosign, Gestion des secrets (`GUIDE_ZAKARIA.md`)
-- **Yassine** : Détection runtime (`auditd`), Télémétrie, CI/CD sécurisé, Non-régression & Playbook (`GUIDE_YASSINE.md`)
+## Répartition
+- **Ilias** : scénarios de conteneurs et durcissement, segmentation, gouvernance, infrastructure VM, moteur d'audit, serveur central, admission Kubernetes.
+- **Zakaria** : inventaire (SBOM), analyse des vulnérabilités, image durcie, secrets, signature et provenance en CI.
+- **Yassine** : règles auditd, corrélation et export des alertes, mapping MITRE, playbook. Branche `feature/yassine-detection-cicd`, non fusionnée à ce jour.
 
-## Résultats par axe
-- **Évasion & durcissement conteneur (Modules A–C)** : voir captures `1.png`–`49.png` et `docs/mitre-module-b.md`
-- **Gouvernance, ATT&CK Navigator, Conftest & ADR (Étapes 35–43)** : voir `docs/threat-model-stride.md`, `docs/kill-chain.md`, `docs/attack-layer.json`, `docs/posture-scorecard.md`, `docs/adr/` et captures `50.png`–`53.png`
-- **Supply chain (Zakaria)** : SBOM, scan Grype, signature Cosign, build durci — voir `GUIDE_ZAKARIA.md` et `lab/screenshots/zakaria/` (`Z01.png`+)
-- **Détection & CI/CD sécurisé (Yassine)** : `auditd`, corrélation, non-régression CI, playbook — voir `GUIDE_YASSINE.md` et `lab/screenshots/yassine/` (`Y01.png`+)
+## Contrôles automatiques
 
-## Pipeline de sécurité final (après merge Zakaria + Yassine)
-- **Scan statique & vulnérabilités** : `trivy-scan`, `gitleaks-scan`, `hadolint-scan` (Étape 11) + Policy-as-Code Conftest (Étape 41)
-- **Non-régression** : `regression-check` (Y3)
-- **Vérification de signature avant marquage « deployable »** : Cosign (Z3/Z5 et gate CI Y7)
-- **Résultat** : toute image ou configuration qui échoue un seul de ces contrôles est bloquée avant déploiement.
+| Workflow | Contrôle | Effet d'un échec |
+|---|---|---|
+| `security.yml` | Trivy, Gitleaks | CI rouge |
+| `politique.yml` | politique Conftest sur les fichiers Compose, avec contrôle négatif | CI rouge |
+| `supply-chain-ci.yml` | construction, scan, signature, attestations, vérification | CI rouge |
+| `isolguard-ci.yml` | tests, détection sur de vrais conteneurs | CI rouge |
+| `plateforme-e2e.yml` | serveur, agent, auditd, k3s et refus des pods | CI rouge |
+| Contrôleur d'admission | signature et configuration de chaque pod | pod refusé |
 
-## Limites documentées de l'environnement
-WSL2 : indisponibilité de `bridge-netfilter` (contournée par réseau dédié `dmz_probe`), module AppArmor non monté dans `/sys/module/apparmor/parameters/enabled` (compensé par `cap_drop: [ALL]`, `no-new-privileges:true` et profil `seccomp` personnalisé) et chargement de modules noyau restreint (cf. `docs/adr/`).
+## Ce que la plateforme prouve
+- Image signée par la CI du projet : admise et démarrée par Kubernetes.
+- Image publique non signée, ou image signée avec une configuration dangereuse : refusée.
+- Contrôleur d'admission arrêté : aucun nouveau pod admis.
+- Conteneur `privileged` : détecté, mis en pause, et présent dans un incident du serveur central.
 
-## Répartition du travail (trinôme)
-- **Ilias** : branche `main` — Modules A–C, Threat Modeling, Gouvernance, Policy-as-Code & ADR
-- **Zakaria** : branche `feature/zakaria-supply-chain` — Supply Chain & Secrets
-- **Yassine** : branche `feature/yassine-detection-cicd` — Détection, Télémétrie & CI/CD
+## Limites
+- WSL2 : ni AppArmor ni auditd. Ces contrôles demandent une vraie machine Linux, d'où les VM.
+- Évasion d'hyperviseur : état de l'art uniquement.
+- Captures `26`, `27` et `45` : résultat attendu non obtenu. Elles ne servent pas de preuve.
+- Autres limites de la plateforme : `docs/conception-isolguard.md`, section 8.

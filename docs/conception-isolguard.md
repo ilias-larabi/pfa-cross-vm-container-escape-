@@ -92,10 +92,10 @@ Sinon elle ouvre un incident, sauf si elle est faible.
 ## 6. Répartition
 - **Ilias** : infrastructure, audit, segmentation, admission Kubernetes, serveur central.
 - **Zakaria** : chaîne d'approvisionnement, image durcie, signature en CI (utilisée par l'admission).
-- **Yassine** : détection auditd, réponse, évaluation, playbook.
+- **Yassine** : détection auditd, corrélation, playbook.
 
 ## 7. Validation
-- Tests unitaires et de bout en bout : `python3 -m unittest`, lancés aussi en CI.
+- Tests unitaires et de bout en bout : `python3 -m unittest`, lancés aussi en CI. Chaîne complète sur une vraie machine Linux : workflow « Plateforme de bout en bout ».
 - Évaluation sur de vrais conteneurs : `isolguard evaluer`.
 - Preuves : captures `P*`, `Y*` et `Z*` dans `lab/screenshots/`.
 

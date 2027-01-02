@@ -6,10 +6,10 @@
   "filters": { "platforms": ["Containers"] },
   "gradient": { "colors": ["#ff6666", "#ffe766", "#8ec843"], "minValue": 0, "maxValue": 3 },
   "techniques": [
-    { "techniqueID": "T1611", "score": 3, "comment": "Etapes 3/32/34 + auditd Y1/Y5" },
+    { "techniqueID": "T1611", "score": 3, "comment": "Etapes 3/32/34, detection et pause par IsolGuard, auditd" },
     { "techniqueID": "T1613", "score": 2, "comment": "Etape 26 (B.1) + segmentation" },
-    { "techniqueID": "T1046", "score": 3, "comment": "Etapes 26/29 + sonde B.5" },
-    { "techniqueID": "T1610", "score": 1, "comment": "Deploiement de conteneur via docker.sock (Etape 3) - detection a renforcer" },
+    { "techniqueID": "T1046", "score": 2, "comment": "Etapes 26/29 : segmentation ; pas de detection dediee" },
+    { "techniqueID": "T1610", "score": 3, "comment": "Deploiement de conteneur via docker.sock (Etape 3) - detecte et mis en pause par IsolGuard, refuse par l'admission Kubernetes" },
     { "techniqueID": "T1552", "score": 2, "comment": "Z6/Z7 secrets" }
   ]
 }
