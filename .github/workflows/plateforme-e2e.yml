@@ -1,0 +1,95 @@
+name: Plateforme de bout en bout
+
+on:
+  push:
+    branches: [main, isolguard]
+    paths: ["isolguard/**", ".github/workflows/plateforme-e2e.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  serveur-et-agent:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Installer avec le script des VM
+        run: |
+          git archive --format=zip -o /tmp/IsolGuard.zip HEAD:isolguard --prefix=isolguard/
+          sudo bash isolguard/infra/provision.sh soc
+          sudo bash isolguard/infra/provision.sh db
+          sudo systemctl restart isolguard-serveur
+          curl -s http://127.0.0.1:8080/
+      - name: Enroler la machine
+        run: |
+          sleep 2
+          C=$(sudo isolguard serveur enroler --nom vm-ci --url https://127.0.0.1:9443 | tail -1)
+          echo "::add-mask::${C##*--jeton }"
+          bash -c "$C"
+          sudo systemctl is-active isolguard-serveur isolguard-agent
+      - name: Declencher un incident
+        run: |
+          docker pull -q alpine:latest
+          sleep 5
+          docker run -d --name normal alpine:latest sleep 600
+          docker run -d --name suspect --privileged alpine:latest sleep 600
+          sudo setsid bash -c 'echo 1000 > /proc/self/loginuid; nsenter --version; strace -V' > /dev/null || true
+          sleep 20
+          docker ps --format '{{.Names}} : {{.Status}}'
+          test "$(docker inspect -f '{{.State.Paused}}' suspect)" = true
+          test "$(docker inspect -f '{{.State.Paused}}' normal)" = false
+      - name: Verifier l'incident dans le serveur central
+        run: |
+          sudo python3 - <<'PY'
+          import sqlite3
+          db = sqlite3.connect("/var/lib/isolguard/serveur.db")
+          for a in db.execute("SELECT incident,gravite,cible,titre,mitre,reponse,reponse_ms FROM alertes ORDER BY t"):
+              print(a)
+          n = db.execute("SELECT COUNT(*) FROM incidents WHERE gravite='critique'").fetchone()[0]
+          hote = db.execute("SELECT COUNT(*) FROM alertes WHERE titre LIKE '%nsenter%' OR titre LIKE '%strace%'").fetchone()[0]
+          print("incidents critiques :", n, "| alertes auditd :", hote)
+          assert n >= 1 and hote >= 1
+          PY
+      - name: Journaux
+        if: failure()
+        run: sudo journalctl -u isolguard-serveur -u isolguard-agent -n 60 --no-pager; sudo auditctl -l
+
+  kubernetes:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Installer k3s et le controleur avec les scripts des VM
+        run: |
+          git archive --format=zip -o /tmp/IsolGuard.zip HEAD:isolguard --prefix=isolguard/
+          sudo bash isolguard/infra/provision.sh k3s
+          sudo bash /opt/isolguard/infra/k3s/installer.sh
+      - name: Image signee par la CI du projet - acceptee
+        working-directory: isolguard/infra/k3s
+        run: |
+          IMG=$(bash empreinte.sh ghcr.io ilias-larabi/pfa-app-hardened latest)
+          echo "IMG=$IMG" | tee -a "$GITHUB_ENV"
+          sed "s|IMAGE_SIGNEE|$IMG|" pod-signe.yaml | sudo k3s kubectl apply -f -
+          sudo k3s kubectl -n demo wait --for=condition=Ready pod/app-signee --timeout=120s
+          sudo k3s kubectl -n demo get pods
+      - name: Image publique non signee - refusee
+        working-directory: isolguard/infra/k3s
+        run: |
+          NON=$(bash empreinte.sh docker.io library/alpine latest)
+          sed "s|IMAGE_NON_SIGNEE|$NON|" pod-non-signe.yaml | sudo k3s kubectl apply -f - 2>&1 | tee /tmp/r || true
+          grep -q K11 /tmp/r
+      - name: Image signee, configuration dangereuse - refusee
+        working-directory: isolguard/infra/k3s
+        run: |
+          sed "s|IMAGE_SIGNEE|$IMG|" pod-dangereux.yaml | sudo k3s kubectl apply -f - 2>&1 | tee /tmp/r || true
+          grep -q K01 /tmp/r
+      - name: Controleur arrete - aucun pod admis
+        working-directory: isolguard/infra/k3s
+        run: |
+          sudo k3s kubectl -n demo delete pod app-signee --now
+          sudo systemctl stop isolguard-admission
+          sed "s|IMAGE_SIGNEE|$IMG|" pod-signe.yaml | sudo k3s kubectl apply -f - 2>&1 | tee /tmp/r || true
+          grep -q "failed calling webhook" /tmp/r
+      - name: Journaux
+        if: always()
+        run: sudo journalctl -u isolguard-admission -n 40 --no-pager
