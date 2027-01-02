@@ -15,7 +15,7 @@ Cette architecture apporte performance et densité, mais déplace la surface d'a
 | Surface d'attaque principale | Hyperviseur, émulation de périphériques | Noyau, configuration du runtime, capabilities |
 | Coût d'une évasion | Élevé (bug hyperviseur) | Plus faible (mauvaise config fréquente) |
 
-**Périmètre pratique de ce projet.** Le laboratoire porte sur l'isolation des **conteneurs**, parce qu'elle est reproductible et mesurable sur un seul poste (WSL2 + Docker Engine natif dans Ubuntu). L'évasion de **machine virtuelle** est traitée ici au niveau de l'état de l'art (section 3.3) et non démontrée en pratique : elle exige un hyperviseur dédié et sort du périmètre matériel disponible.
+**Périmètre pratique de ce projet.** Le laboratoire porte sur l'isolation des **conteneurs**, le **mouvement latéral entre machines virtuelles** et l'**admission Kubernetes**. L'évasion d'**hyperviseur** est traitée au niveau de l'état de l'art (section 3.3) : elle exige une faille non corrigée de l'hyperviseur.
 
 ## 3. État de l'art des vecteurs d'évasion
 
@@ -31,7 +31,7 @@ Les causes les plus fréquentes, toutes reproduites dans le lab (Module A) :
 Au-delà de la configuration, des vulnérabilités ont visé le runtime lui-même, par exemple **CVE-2019-5736** (écrasement du binaire `runc` depuis un conteneur, menant à une exécution de code sur l'hôte). Ces failles rappellent que le noyau partagé est la frontière réelle, d'où l'intérêt de défenses en profondeur (seccomp, user namespaces, LSM).
 
 ### 3.3 Évasion de machine virtuelle (documentée, hors lab)
-Côté VM, l'évasion vise l'hyperviseur ou l'émulation de périphériques. L'exemple de référence est **VENOM (CVE-2015-3456)**, un débordement dans le contrôleur de disquette virtuel (QEMU/KVM) permettant une exécution de code sur l'hôte depuis la VM invitée. Le coût d'exploitation y est plus élevé que pour un conteneur mal configuré, ce qui justifie, pour ce projet, de concentrer la démonstration pratique sur les conteneurs.
+Côté VM, l'évasion vise l'hyperviseur ou l'émulation de périphériques. L'exemple de référence est **VENOM (CVE-2015-3456)**, un débordement dans le contrôleur de disquette virtuel (QEMU/KVM) permettant une exécution de code sur l'hôte depuis la VM invitée. Le coût d'exploitation y est plus élevé que pour un conteneur mal configuré, ce qui justifie de limiter la partie pratique entre VM au réseau et à la configuration de VirtualBox.
 
 ## 4. Référentiels et outils mobilisés
 - **MITRE ATT&CK** — matrice *Containers* pour la cartographie des techniques (T1610, T1611, T1613, T1046…), complétée par la matrice *Enterprise* et les *Data Sources* (voir `docs/mitre-module-b.md`, `docs/kill-chain.md`, `docs/attack-layer.json`).
