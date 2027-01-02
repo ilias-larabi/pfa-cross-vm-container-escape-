@@ -20,7 +20,7 @@ jobs:
           sudo bash isolguard/infra/provision.sh soc
           sudo bash isolguard/infra/provision.sh db
           sudo systemctl restart isolguard-serveur
-          curl -s http://127.0.0.1:8080/
+          curl -s --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/
       - name: Enroler la machine
         run: |
           sleep 2

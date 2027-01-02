@@ -41,4 +41,6 @@ echo "[4/4] enregistrement aupres de Kubernetes"
 until k3s kubectl get --raw /readyz >/dev/null 2>&1; do sleep 2; done
 sed "s|CA_BUNDLE|$(base64 -w0 "$CONF/tls.crt")|" "$ICI/webhook.yaml" | k3s kubectl apply -f -
 k3s kubectl create namespace demo --dry-run=client -o yaml | k3s kubectl apply -f -
+until k3s kubectl -n demo get serviceaccount default >/dev/null 2>&1; do sleep 1; done
+k3s kubectl wait --for=condition=Ready node --all --timeout=180s
 echo "PRET"
